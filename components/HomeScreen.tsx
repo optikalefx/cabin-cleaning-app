@@ -1,5 +1,5 @@
 import { addDays, todayInNewYork } from "@/lib/dates";
-import { formatRange, formatShort, formatWeekdayDate, relativeDay } from "@/lib/format";
+import { awayLabel, formatRange, formatShort, formatWeekdayDate, relativeDay } from "@/lib/format";
 import { recentLogins, type LoginRecord } from "@/lib/logins";
 import { roleOf } from "@/lib/people";
 import { loadSchedule, type LoadFailure } from "@/lib/calendar-source";
@@ -76,7 +76,7 @@ function CleanerHome({
       <h1 className="font-serif text-4xl text-forest">Hi {person}</h1>
       {awayNow ? (
         <p className="mt-4 rounded-2xl bg-paper-deep px-4 py-3 text-sm">
-          You’re away {awayNow.end === today ? "today" : `through ${formatShort(awayNow.end)}`}.
+          {awayLabel(awayNow.person)} {awayNow.end === today ? "today" : `through ${formatShort(awayNow.end)}`}.
         </p>
       ) : null}
 
@@ -130,7 +130,8 @@ function CleanerHome({
             <ul className="mt-3 space-y-2">
               {awayNext.map((away) => (
                 <li key={`${away.uid}-${away.start}`} className="rounded-2xl bg-card px-4 py-3 text-sm">
-                  {formatRange(away.start, away.end)}
+                  <p className="font-semibold">{awayLabel(away.person)}</p>
+                  <p className="text-ink-soft">{formatRange(away.start, away.end)}</p>
                 </li>
               ))}
             </ul>

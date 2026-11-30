@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cabinColor } from "@/lib/cabins";
-import { formatShort, formatWeekdayDate, relativeDay } from "@/lib/format";
+import { awayLabel, formatShort, formatWeekdayDate, relativeDay } from "@/lib/format";
 import type { DayModel } from "@/lib/types";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -90,7 +90,7 @@ export function MonthCalendar({
             {cabin}
           </li>
         ))}
-        <li>Away days are labeled below</li>
+        <li>Away days show the person’s name</li>
         {viewerIsCleaner ? <li>Your cleans are highlighted</li> : null}
       </ul>
 
@@ -122,7 +122,7 @@ function DayCell({
     formatWeekdayDate(day.date),
     ...day.bookings.map((booking) => `${booking.cabin} booked`),
     ...day.cleans.map((clean) => `${clean.cleaner} cleans ${clean.cabin}`),
-    ...day.aways.map((person) => `${person} away`),
+    ...day.aways.map((person) => awayLabel(person)),
   ].join(", ");
 
   return (
@@ -167,9 +167,11 @@ function DayCell({
             {clean.cleaner}
           </span>
         ))}
-        {day.aways.length > 0 ? (
-            <span className="block truncate text-center text-[9px] leading-tight text-ink-soft">Away</span>
-        ) : null}
+        {day.aways.map((person) => (
+          <span key={person} className="block truncate text-center text-[9px] leading-tight text-ink-soft">
+            {awayLabel(person)}
+          </span>
+        ))}
       </span>
     </Link>
   );
@@ -219,7 +221,7 @@ function DayDetail({
         })}
         {day.aways.map((person) => (
           <li key={person} className="text-sm text-ink-soft">
-            {person} is away
+            {awayLabel(person)}
             {person === viewer ? " · you" : ""}
           </li>
         ))}

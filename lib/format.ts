@@ -43,3 +43,8 @@ export function relativeDay(today: string, date: string): string {
 export function daysUntil(today: string, date: string): number {
   return diffDays(today, date);
 }
+
+/** Visible label for an away day, using the name parsed from the event title. */
+export function awayLabel(person: string): string {
+  return `${person} away`;
+}

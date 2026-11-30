@@ -106,6 +106,7 @@ describe("title parsing", () => {
     expect(classifySummary("Team meeting")).toBeNull();
     expect(classifySummary("Call the plumber")).toBeNull();
     expect(classifySummary("")).toBeNull();
+    expect(classifySummary("Alex Away")).toEqual({ kind: "away", person: "Alex" });
   });
 });
 
