@@ -82,6 +82,9 @@ describe("fixture", () => {
       "Extra towels are in the mudroom closet.",
       "Birthday stay. Guest requested birthday decorations; Lynn is bringing a banner and balloons.",
     ]);
+    expect(
+      unassignedCheckouts(schedule, "2026-12-11").some((item) => item.uid === "sameday-creekside-20261215@fixture"),
+    ).toBe(false);
 
     const day = buildMonth(2026, 12, schedule)
       .weeks.flat()

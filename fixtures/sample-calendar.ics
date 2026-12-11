@@ -567,4 +567,12 @@ SUMMARY:Creekside Booked
 DESCRIPTION:iCal UID sameday-creekside-20261215@fixture\nNote: Birthday stay. Guest requested birthday decorations\; Lynn 
  is bringing a banner and balloons.
 END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20261218
+DTEND;VALUE=DATE:20261219
+UID:sameday-creekside-checkout@fixture
+SEQUENCE:0
+STATUS:CONFIRMED
+SUMMARY:Creekside — Penny
+END:VEVENT
 END:VCALENDAR
