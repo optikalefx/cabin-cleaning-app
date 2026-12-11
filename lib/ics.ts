@@ -4,6 +4,7 @@ import { addDays, diffDays, isDateStr, zonedWallTimeToNyDate } from "./dates";
 export type RawEvent = {
   uid: string;
   summary: string;
+  description: string;
   start: string;
   endExclusive: string;
   rrule: string | null;
@@ -16,6 +17,7 @@ export type RawEvent = {
 export type Occurrence = {
   uid: string;
   summary: string;
+  description: string;
   start: string;
   endExclusive: string;
 };
@@ -39,9 +41,14 @@ function ymdFromUtc(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-function unescapeIcs(value: string): string {
+/**
+ * RFC 5545 TEXT unescape. Summaries collapse newlines into spaces.
+ * Descriptions keep `\n` / `\N` as line breaks so `Note:` lines can be found.
+ * `\\`, `\,`, and `\;` become `\`, `,`, and `;`.
+ */
+function unescapeIcs(value: string, newlines: "space" | "break" = "space"): string {
   return value.replace(/\\(.)/g, (_, ch: string) => {
-    if (ch === "n" || ch === "N") return " ";
+    if (ch === "n" || ch === "N") return newlines === "break" ? "\n" : " ";
     return ch;
   });
 }
@@ -135,6 +142,7 @@ function endExclusive(start: string, end: ParsedDate | null): string {
 type Draft = {
   uid: string;
   summary: string;
+  description: string;
   start: ParsedDate | null;
   end: ParsedDate | null;
   rrule: string | null;
@@ -148,6 +156,7 @@ function emptyDraft(): Draft {
   return {
     uid: "",
     summary: "",
+    description: "",
     start: null,
     end: null,
     rrule: null,
@@ -206,6 +215,9 @@ function applyProp(draft: Draft, prop: { name: string; params: Record<string, st
     case "SUMMARY":
       draft.summary = unescapeIcs(prop.value).replace(/\s+/g, " ").trim();
       break;
+    case "DESCRIPTION":
+      draft.description = unescapeIcs(prop.value, "break");
+      break;
     case "DTSTART":
       draft.start = parseDateValue(prop.value, prop.params);
       break;
@@ -245,6 +257,7 @@ function finalize(draft: Draft, index: number): RawEvent | null {
   return {
     uid: draft.uid || `event-${index}`,
     summary: draft.summary,
+    description: draft.description,
     start: draft.start.date,
     endExclusive: end > draft.start.date ? end : addDays(draft.start.date, 1),
     rrule: draft.rrule,
@@ -323,7 +336,13 @@ export function occurrencesInRange(events: RawEvent[], rangeStart: string, range
     if (!event.summary) return;
     if (end <= rangeStart || start >= rangeEnd) return;
     emitted.add(key);
-    result.push({ uid: event.uid, summary: event.summary, start, endExclusive: end });
+    result.push({
+      uid: event.uid,
+      summary: event.summary,
+      description: event.description,
+      start,
+      endExclusive: end,
+    });
   };
 
   for (const event of standalone) {
