@@ -1,7 +1,14 @@
 import Link from "next/link";
 import { cabinColor } from "@/lib/cabins";
-import { awayLabel, formatShort, formatWeekdayDate, relativeDay } from "@/lib/format";
-import { NoteBlock, NoteIcon, ResetIcon, SAME_DAY_RESET_LABEL, SameDayResetLabel } from "@/components/ScheduleMarks";
+import {
+  SAME_DAY_RESET_LEGEND,
+  awayLabel,
+  formatShort,
+  formatWeekdayDate,
+  relativeDay,
+  sameDayResetLabel,
+} from "@/lib/format";
+import { NoteBlock, NoteIcon, ResetIcon, SameDayResetLabel } from "@/components/ScheduleMarks";
 import type { DayModel } from "@/lib/types";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -95,7 +102,7 @@ export function MonthCalendar({
         {viewerIsCleaner ? <li>Your cleans are highlighted</li> : null}
         <li className="flex items-start gap-1.5 font-semibold text-reset">
           <ResetIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <span>{SAME_DAY_RESET_LABEL}</span>
+          <span>{SAME_DAY_RESET_LEGEND}</span>
         </li>
         <li className="flex items-center gap-1.5">
           <NoteIcon className="h-3.5 w-3.5 shrink-0 text-forest" />
@@ -135,7 +142,7 @@ function DayCell({
     ),
     ...day.cleans.map((clean) => {
       const parts = [`${clean.cleaner} cleans ${clean.cabin}`];
-      if (clean.sameDayReset) parts.push(SAME_DAY_RESET_LABEL);
+      if (clean.sameDayReset) parts.push(sameDayResetLabel(clean.cabin));
       if (clean.note) parts.push(`note: ${clean.note}`);
       return parts.join(", ");
     }),
@@ -242,7 +249,7 @@ function DayDetail({
                 {clean.cleaner} cleans {clean.cabin}
                 {mine ? " · yours" : ""}
               </p>
-              {clean.sameDayReset ? <SameDayResetLabel /> : null}
+              {clean.sameDayReset ? <SameDayResetLabel cabin={clean.cabin} /> : null}
               {clean.note ? <NoteBlock note={clean.note} /> : null}
             </li>
           );

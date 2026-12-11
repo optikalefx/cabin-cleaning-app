@@ -104,6 +104,7 @@ function CleanerHome({
               <li key={`${clean.uid}-${clean.cabin}`}>
                 <p className="text-lg">{clean.cabin}</p>
                 <CleanFlags
+                  cabin={clean.cabin}
                   tone="on-dark"
                   sameDayReset={clean.sameDayReset}
                   notes={notesForClean(clean, bookings)}
@@ -138,7 +139,11 @@ function CleanerHome({
                   </div>
                   <p className="shrink-0 text-sm font-semibold text-forest">{relativeDay(today, clean.date)}</p>
                 </div>
-                <CleanFlags sameDayReset={clean.sameDayReset} notes={notesForClean(clean, bookings)} />
+                <CleanFlags
+                  cabin={clean.cabin}
+                  sameDayReset={clean.sameDayReset}
+                  notes={notesForClean(clean, bookings)}
+                />
               </li>
             ))}
           </ul>
@@ -232,7 +237,11 @@ function OwnerHome({
                         <span className="font-semibold">{clean.cabin}</span>
                         <span className="text-ink-soft">{clean.cleaner}</span>
                       </div>
-                      <CleanFlags sameDayReset={clean.sameDayReset} notes={notesForClean(clean, bookings)} />
+                      <CleanFlags
+                        cabin={clean.cabin}
+                        sameDayReset={clean.sameDayReset}
+                        notes={notesForClean(clean, bookings)}
+                      />
                     </li>
                   ))}
                 </ul>

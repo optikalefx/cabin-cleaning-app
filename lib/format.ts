@@ -48,3 +48,11 @@ export function daysUntil(today: string, date: string): number {
 export function awayLabel(person: string): string {
   return `${person} away`;
 }
+
+/** Legend text when no single cabin is in scope. */
+export const SAME_DAY_RESET_LEGEND = "Same-day reset";
+
+/** Label beside one clean. Does not say "today", which would mean the current date. */
+export function sameDayResetLabel(cabin: string): string {
+  return `${cabin} same-day reset`;
+}
