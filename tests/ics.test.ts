@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { diffDays, todayInNewYork, weekdayIndex } from "../lib/dates";
-import { buildSchedule, classifySummary, unassignedCheckouts } from "../lib/schedule";
+import { buildMonth } from "../lib/month";
+import { buildSchedule, classifySummary, noteFromDescription, notesForClean, unassignedCheckouts } from "../lib/schedule";
 import { occurrencesInRange, parseIcs } from "../lib/ics";
 
 const fixture = readFileSync(path.join(process.cwd(), "fixtures", "sample-calendar.ics"), "utf8");
@@ -58,6 +59,57 @@ describe("fixture", () => {
       ["2027-02-27", "2027-02-28"],
     ]);
     expect(weekends.some((away) => away.start === "2027-01-09")).toBe(false);
+  });
+
+  it("reads a Note line, hides the iCal UID line, and flags the same-day reset", () => {
+    const booking = schedule.bookings.find((item) => item.uid === "sameday-creekside-20261215@fixture");
+    expect(booking).toMatchObject({
+      cabin: "Creekside",
+      checkIn: "2026-12-15",
+      checkOut: "2026-12-18",
+      note: "Birthday stay. Guest requested birthday decorations; Lynn is bringing a banner and balloons.",
+    });
+    expect(booking?.note).not.toMatch(/iCal UID/i);
+
+    const clean = schedule.cleans.find((item) => item.date === "2026-12-15" && item.cabin === "Creekside");
+    expect(clean).toMatchObject({
+      cleaner: "Lynn",
+      sameDayReset: true,
+      note: "Extra towels are in the mudroom closet.",
+    });
+    expect(clean?.note).not.toMatch(/iCal UID/i);
+    expect(notesForClean(clean!, schedule.bookings)).toEqual([
+      "Extra towels are in the mudroom closet.",
+      "Birthday stay. Guest requested birthday decorations; Lynn is bringing a banner and balloons.",
+    ]);
+    expect(
+      unassignedCheckouts(schedule, "2026-12-11").some((item) => item.uid === "sameday-creekside-20261215@fixture"),
+    ).toBe(false);
+
+    const day = buildMonth(2026, 12, schedule)
+      .weeks.flat()
+      .find((item) => item?.date === "2026-12-15");
+    expect(day?.cleans).toContainEqual(
+      expect.objectContaining({
+        cabin: "Creekside",
+        cleaner: "Lynn",
+        sameDayReset: true,
+        note: "Extra towels are in the mudroom closet.",
+      }),
+    );
+    expect(day?.bookings).toContainEqual(
+      expect.objectContaining({
+        cabin: "Creekside",
+        checkIn: "2026-12-15",
+        note: "Birthday stay. Guest requested birthday decorations; Lynn is bringing a banner and balloons.",
+      }),
+    );
+  });
+
+  it("does not treat a checkout clean as a same-day reset", () => {
+    const clean = schedule.cleans.find((item) => item.date === "2026-11-15" && item.cabin === "Creekside");
+    expect(clean?.sameDayReset).toBe(false);
+    expect(clean?.note).toBeNull();
   });
 
   it("keeps a one-day Lynn Away and a multi-day Penny Away", () => {
@@ -280,6 +332,125 @@ describe("dates", () => {
   it("uses America/New_York for today around midnight", () => {
     expect(todayInNewYork(new Date("2026-12-01T04:30:00Z"))).toBe("2026-11-30");
     expect(todayInNewYork(new Date("2026-12-01T05:00:00Z"))).toBe("2026-12-01");
+  });
+});
+
+describe("notes and same-day resets", () => {
+  it("keeps only Note lines and unescapes newlines, commas, semicolons, and backslashes", () => {
+    expect(noteFromDescription("iCal UID secret@test\nBring the dog.\nThanks")).toBeNull();
+    expect(noteFromDescription("  NOTE: Gate code is 1234  \nnote:\nNote: Second line.")).toBe(
+      "Gate code is 1234\nSecond line.",
+    );
+    expect(noteFromDescription("Something Note: not a note line")).toBeNull();
+
+    const ics = `BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:secret-uid@test
+DTSTART;VALUE=DATE:20261218
+DTEND;VALUE=DATE:20261219
+SUMMARY:Trout Run — Penny
+DESCRIPTION:iCal UID secret-uid@test\\nNote: Birthday stay. Guest requested birthday decorations\\; Lynn is bringing a banner\\, balloons\\, and a \\\\ backdrop.
+END:VEVENT
+BEGIN:VEVENT
+UID:arrive-later@test
+DTSTART;VALUE=DATE:20261219
+DTEND;VALUE=DATE:20261222
+SUMMARY:Trout Run Booked
+DESCRIPTION:iCal UID arrive-later@test\\nGuest arrives tomorrow.\\nNote: Late checkout gift on the table.
+END:VEVENT
+BEGIN:VEVENT
+UID:same-cabin@test
+DTSTART;VALUE=DATE:20261220
+DTEND;VALUE=DATE:20261221
+SUMMARY:CREEKSIDE — penny
+END:VEVENT
+BEGIN:VEVENT
+UID:same-booking@test
+DTSTART;VALUE=DATE:20261220
+DTEND;VALUE=DATE:20261223
+SUMMARY:creekside Booked
+DESCRIPTION:Note: Case still matches.
+END:VEVENT
+END:VCALENDAR`;
+
+    const schedule = buildSchedule(ics, "2026-12-01", "2027-01-01");
+    const clean = schedule.cleans.find((item) => item.date === "2026-12-18" && item.cabin === "Trout Run");
+    expect(clean?.note).toBe(
+      "Birthday stay. Guest requested birthday decorations; Lynn is bringing a banner, balloons, and a \\ backdrop.",
+    );
+    expect(clean?.note).not.toMatch(/iCal UID|secret-uid|Bring the dog|Guest arrives/i);
+    expect(clean?.sameDayReset).toBe(false);
+    expect(notesForClean(clean!, schedule.bookings)).toEqual([
+      "Birthday stay. Guest requested birthday decorations; Lynn is bringing a banner, balloons, and a \\ backdrop.",
+    ]);
+
+    const arriving = schedule.bookings.find((item) => item.uid === "arrive-later@test");
+    expect(arriving?.note).toBe("Late checkout gift on the table.");
+    expect(arriving?.checkIn).toBe("2026-12-19");
+
+    const cased = schedule.cleans.find((item) => item.date === "2026-12-20");
+    expect(cased).toMatchObject({ cabin: "CREEKSIDE", cleaner: "Penny", sameDayReset: true });
+    expect(notesForClean(cased!, schedule.bookings)).toEqual(["Case still matches."]);
+  });
+
+  it("unfolds a folded description before reading the Note line", () => {
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "BEGIN:VEVENT",
+      "UID:fold-note@test",
+      "DTSTART;VALUE=DATE:20261215",
+      "DTEND;VALUE=DATE:20261216",
+      "SUMMARY:Creekside — Lynn",
+      "DESCRIPTION:iCal UID fold-note@test\\nNote: Birthday stay. Guest requested ",
+      " birthday decorations\\; Lynn is bringing a banner and balloons.",
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\r\n");
+
+    const schedule = buildSchedule(ics, "2026-12-01", "2027-01-01");
+    expect(schedule.cleans[0]?.note).toBe(
+      "Birthday stay. Guest requested birthday decorations; Lynn is bringing a banner and balloons.",
+    );
+    expect(schedule.cleans[0]?.note).not.toContain("iCal UID");
+  });
+
+  it("flags a clean when check-in is that day and keeps an override note", () => {
+    const ics = `BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:recur-clean@test
+DTSTART;VALUE=DATE:20270102
+DTEND;VALUE=DATE:20270103
+RRULE:FREQ=WEEKLY;COUNT=2
+SUMMARY:Log Cabin — Lynn
+DESCRIPTION:Note: Every week.
+END:VEVENT
+BEGIN:VEVENT
+UID:recur-clean@test
+RECURRENCE-ID;VALUE=DATE:20270109
+DTSTART;VALUE=DATE:20270109
+DTEND;VALUE=DATE:20270110
+SUMMARY:Log Cabin — Lynn
+DESCRIPTION:iCal UID recur-clean@test\\nNote: Moved week.
+END:VEVENT
+BEGIN:VEVENT
+UID:reset-booking@test
+DTSTART;VALUE=DATE:20270102
+DTEND;VALUE=DATE:20270105
+SUMMARY:Log Cabin Booked
+DESCRIPTION:Note: Guests arrive during the clean.
+END:VEVENT
+END:VCALENDAR`;
+
+    const schedule = buildSchedule(ics, "2027-01-01", "2027-02-01");
+    const first = schedule.cleans.find((item) => item.date === "2027-01-02");
+    const moved = schedule.cleans.find((item) => item.date === "2027-01-09");
+    expect(first).toMatchObject({ sameDayReset: true, note: "Every week." });
+    expect(moved).toMatchObject({ sameDayReset: false, note: "Moved week." });
+    expect(notesForClean(first!, schedule.bookings)).toEqual([
+      "Every week.",
+      "Guests arrive during the clean.",
+    ]);
+    expect(moved?.note).not.toMatch(/iCal UID/);
   });
 });
 

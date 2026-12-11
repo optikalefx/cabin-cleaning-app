@@ -3,9 +3,10 @@ import { awayLabel, formatRange, formatShort, formatWeekdayDate, relativeDay } f
 import { recentLogins, type LoginRecord } from "@/lib/logins";
 import { roleOf } from "@/lib/people";
 import { loadSchedule, type LoadFailure } from "@/lib/calendar-source";
-import { cleansFor, unassignedCheckouts, upcomingAways } from "@/lib/schedule";
+import { cleansFor, notesForClean, unassignedCheckouts, upcomingAways } from "@/lib/schedule";
 import { requireSession } from "@/lib/session";
 import { cabinColor } from "@/lib/cabins";
+import { CleanFlags, NoteBlock } from "@/components/ScheduleMarks";
 import type { Away, Booking, Clean } from "@/lib/types";
 
 export async function HomeScreen() {
@@ -18,7 +19,16 @@ export async function HomeScreen() {
     const cleans = cleansFor(loaded.schedule, today).slice(0, 12);
     const gaps = unassignedCheckouts(loaded.schedule, today);
     const logins = await recentLogins();
-    return <OwnerHome person={person} today={today} cleans={cleans} gaps={gaps} logins={logins} />;
+    return (
+      <OwnerHome
+        person={person}
+        today={today}
+        cleans={cleans}
+        gaps={gaps}
+        bookings={loaded.schedule.bookings}
+        logins={logins}
+      />
+    );
   }
 
   const mine = cleansFor(loaded.schedule, today, person);
@@ -35,6 +45,7 @@ export async function HomeScreen() {
       today={today}
       hero={hero}
       upcoming={upcoming}
+      bookings={loaded.schedule.bookings}
       awayNow={awayNow}
       awayNext={awayNext}
     />
@@ -61,6 +72,7 @@ function CleanerHome({
   today,
   hero,
   upcoming,
+  bookings,
   awayNow,
   awayNext,
 }: {
@@ -68,6 +80,7 @@ function CleanerHome({
   today: string;
   hero: Clean[];
   upcoming: Clean[];
+  bookings: Booking[];
   awayNow: Away | null;
   awayNext: Away[];
 }) {
@@ -86,10 +99,15 @@ function CleanerHome({
             {hero.length > 1 ? "Next cleans" : "Next clean"}
           </p>
           <h2 className="mt-2 font-serif text-[2rem] leading-tight">{formatWeekdayDate(hero[0].date)}</h2>
-          <ul className="mt-3 space-y-1">
+          <ul className="mt-3 space-y-3">
             {hero.map((clean) => (
-              <li key={`${clean.uid}-${clean.cabin}`} className="text-lg">
-                {clean.cabin}
+              <li key={`${clean.uid}-${clean.cabin}`}>
+                <p className="text-lg">{clean.cabin}</p>
+                <CleanFlags
+                  tone="on-dark"
+                  sameDayReset={clean.sameDayReset}
+                  notes={notesForClean(clean, bookings)}
+                />
               </li>
             ))}
           </ul>
@@ -109,12 +127,18 @@ function CleanerHome({
           <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-soft">Coming up</h2>
           <ul className="mt-3 divide-y divide-line overflow-hidden rounded-3xl bg-card">
             {upcoming.map((clean) => (
-              <li key={`${clean.uid}-${clean.date}-${clean.cabin}`} className="flex items-center justify-between gap-3 px-4 py-3">
-                <div>
-                  <p className="font-semibold">{clean.cabin}</p>
-                  <p className="text-sm text-ink-soft">{formatShort(clean.date)}</p>
+              <li
+                key={`${clean.uid}-${clean.date}-${clean.cabin}`}
+                className={`px-4 py-3 ${clean.sameDayReset ? "bg-reset-soft" : ""}`}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">{clean.cabin}</p>
+                    <p className="text-sm text-ink-soft">{formatShort(clean.date)}</p>
+                  </div>
+                  <p className="shrink-0 text-sm font-semibold text-forest">{relativeDay(today, clean.date)}</p>
                 </div>
-                <p className="text-sm font-semibold text-forest">{relativeDay(today, clean.date)}</p>
+                <CleanFlags sameDayReset={clean.sameDayReset} notes={notesForClean(clean, bookings)} />
               </li>
             ))}
           </ul>
@@ -147,12 +171,14 @@ function OwnerHome({
   today,
   cleans,
   gaps,
+  bookings,
   logins,
 }: {
   person: string;
   today: string;
   cleans: Clean[];
   gaps: Booking[];
+  bookings: Booking[];
   logins: LoginRecord[];
 }) {
   const groups = groupCleans(cleans);
@@ -168,6 +194,7 @@ function OwnerHome({
               <li key={`${gap.uid}-${gap.checkOut}`}>
                 <span className="font-semibold">{gap.cabin}</span> checks out {formatShort(gap.checkOut)} and no
                 clean is assigned.
+                {gap.note ? <NoteBlock note={gap.note} /> : null}
               </li>
             ))}
           </ul>
@@ -194,15 +221,18 @@ function OwnerHome({
                   {group.items.map((clean) => (
                     <li
                       key={`${clean.uid}-${clean.cabin}`}
-                      className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3"
+                      className={`rounded-2xl px-4 py-3 ${clean.sameDayReset ? "bg-reset-soft" : "bg-card"}`}
                     >
-                      <span
-                        className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ background: cabinColor(clean.cabin) }}
-                        aria-hidden
-                      />
-                      <span className="font-semibold">{clean.cabin}</span>
-                      <span className="text-ink-soft">{clean.cleaner}</span>
+                      <div className="flex items-center gap-3">
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ background: cabinColor(clean.cabin) }}
+                          aria-hidden
+                        />
+                        <span className="font-semibold">{clean.cabin}</span>
+                        <span className="text-ink-soft">{clean.cleaner}</span>
+                      </div>
+                      <CleanFlags sameDayReset={clean.sameDayReset} notes={notesForClean(clean, bookings)} />
                     </li>
                   ))}
                 </ul>

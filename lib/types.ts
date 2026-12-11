@@ -3,6 +3,8 @@ export type Booking = {
   checkIn: string;
   checkOut: string;
   uid: string;
+  /** Text from description lines that start with "Note:". Other lines are dropped. */
+  note: string | null;
 };
 
 export type Clean = {
@@ -10,6 +12,10 @@ export type Clean = {
   cleaner: string;
   date: string;
   uid: string;
+  /** Text from description lines that start with "Note:". Other lines are dropped. */
+  note: string | null;
+  /** True when a booking for this cabin checks in on this clean's date. */
+  sameDayReset: boolean;
 };
 
 export type Away = {
@@ -31,11 +37,19 @@ export type DayBooking = {
   checkOut: string;
   starts: boolean;
   ends: boolean;
+  note: string | null;
+};
+
+export type DayClean = {
+  cabin: string;
+  cleaner: string;
+  note: string | null;
+  sameDayReset: boolean;
 };
 
 export type DayModel = {
   date: string;
   bookings: DayBooking[];
-  cleans: { cabin: string; cleaner: string }[];
+  cleans: DayClean[];
   aways: string[];
 };

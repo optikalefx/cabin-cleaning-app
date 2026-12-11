@@ -35,12 +35,18 @@ function dayModel(date: string, schedule: Schedule): DayModel {
       checkOut: booking.checkOut,
       starts: booking.checkIn === date,
       ends: booking.checkOut === date,
+      note: booking.note,
     }))
     .sort((a, b) => cabinSort(a.cabin, b.cabin));
 
   const cleans = schedule.cleans
     .filter((clean) => clean.date === date)
-    .map((clean) => ({ cabin: clean.cabin, cleaner: clean.cleaner }))
+    .map((clean) => ({
+      cabin: clean.cabin,
+      cleaner: clean.cleaner,
+      note: clean.note,
+      sameDayReset: clean.sameDayReset,
+    }))
     .sort((a, b) => cabinSort(a.cabin, b.cabin) || a.cleaner.localeCompare(b.cleaner));
 
   const aways = schedule.aways

@@ -169,6 +169,8 @@ UID:1a50jep0n7l2bme3tduj4cv9cc@google.com
 SEQUENCE:0
 STATUS:CONFIRMED
 SUMMARY:Creekside — Lynn
+DESCRIPTION:iCal UID 1a50jep0n7l2bme3tduj4cv9cc@google.com\nNote: Extra to
+ wels are in the mudroom closet.
 END:VEVENT
 BEGIN:VEVENT
 DTSTART;VALUE=DATE:20261115
@@ -554,5 +556,23 @@ UID:ucrrk0nuhknqbnqd0kbubiktls@google.com
 SEQUENCE:0
 STATUS:CONFIRMED
 SUMMARY:Creekside Booked
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20261215
+DTEND;VALUE=DATE:20261219
+UID:sameday-creekside-20261215@fixture
+SEQUENCE:0
+STATUS:CONFIRMED
+SUMMARY:Creekside Booked
+DESCRIPTION:iCal UID sameday-creekside-20261215@fixture\nNote: Birthday stay. Guest requested birthday decorations\; Lynn 
+ is bringing a banner and balloons.
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20261218
+DTEND;VALUE=DATE:20261219
+UID:sameday-creekside-checkout@fixture
+SEQUENCE:0
+STATUS:CONFIRMED
+SUMMARY:Creekside — Penny
 END:VEVENT
 END:VCALENDAR

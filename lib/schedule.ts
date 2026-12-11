@@ -15,6 +15,25 @@ function tidy(value: string): string {
 }
 
 /**
+ * Keep lines that start with "Note:" (any capitalization). Everything else in the
+ * description, including an "iCal UID …" line, is ignored.
+ */
+export function noteFromDescription(description: string): string | null {
+  const notes: string[] = [];
+  for (const rawLine of description.split(/\r?\n/)) {
+    const match = /^\s*note:\s*(.*?)\s*$/i.exec(rawLine);
+    if (!match) continue;
+    const text = tidy(match[1]);
+    if (text) notes.push(text);
+  }
+  return notes.length > 0 ? notes.join("\n") : null;
+}
+
+function resetKey(cabin: string, date: string): string {
+  return `${cabin.toLowerCase()}|${date}`;
+}
+
+/**
  * Bookings end with "Booked". Away days are "<Name> Away".
  * Cleans are "<Cabin> — <Cleaner>" or the older "<Cabin> Cleaning — <Cleaner>".
  * Dashes may be an em dash, en dash, hyphen, or minus.
@@ -70,12 +89,15 @@ export function buildSchedule(ics: string, rangeStart: string, rangeEnd: string)
     const endInclusive = addDays(item.endExclusive, -1);
     if (endInclusive < item.start) continue;
 
+    const note = noteFromDescription(item.description);
+
     if (classified.kind === "booking") {
       bookings.push({
         cabin: classified.cabin,
         checkIn: item.start,
         checkOut: endInclusive,
         uid: item.uid,
+        note,
       });
       continue;
     }
@@ -97,9 +119,16 @@ export function buildSchedule(ics: string, rangeStart: string, rangeEnd: string)
         cleaner: classified.cleaner,
         date,
         uid: item.uid,
+        note,
+        sameDayReset: false,
       });
       date = addDays(date, 1);
     }
+  }
+
+  const checkIns = new Set(bookings.map((booking) => resetKey(booking.cabin, booking.checkIn)));
+  for (const clean of cleans) {
+    clean.sameDayReset = checkIns.has(resetKey(clean.cabin, clean.date));
   }
 
   bookings.sort((a, b) => a.checkIn.localeCompare(b.checkIn) || a.cabin.localeCompare(b.cabin));
@@ -116,6 +145,24 @@ export function unassignedCheckouts(schedule: Schedule, today: string): Booking[
         clean.date === booking.checkOut && clean.cabin.toLowerCase() === booking.cabin.toLowerCase(),
     );
   });
+}
+
+/**
+ * Notes to show beside a clean in the upcoming list, where the booking itself is not a row.
+ * Includes the clean's own note and notes from stays that check out or check in that day.
+ */
+export function notesForClean(clean: Clean, bookings: Booking[]): string[] {
+  const notes: string[] = [];
+  const push = (note: string | null) => {
+    if (note && !notes.includes(note)) notes.push(note);
+  };
+  push(clean.note);
+  const cabin = clean.cabin.toLowerCase();
+  for (const booking of bookings) {
+    if (booking.cabin.toLowerCase() !== cabin) continue;
+    if (booking.checkOut === clean.date || booking.checkIn === clean.date) push(booking.note);
+  }
+  return notes;
 }
 
 export function cleansFor(schedule: Schedule, today: string, person?: string): Clean[] {

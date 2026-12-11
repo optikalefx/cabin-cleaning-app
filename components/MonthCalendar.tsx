@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cabinColor } from "@/lib/cabins";
 import { awayLabel, formatShort, formatWeekdayDate, relativeDay } from "@/lib/format";
+import { NoteBlock, NoteIcon, ResetIcon, SAME_DAY_RESET_LABEL, SameDayResetLabel } from "@/components/ScheduleMarks";
 import type { DayModel } from "@/lib/types";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -92,6 +93,14 @@ export function MonthCalendar({
         ))}
         <li>Away days show the person’s name</li>
         {viewerIsCleaner ? <li>Your cleans are highlighted</li> : null}
+        <li className="flex items-start gap-1.5 font-semibold text-reset">
+          <ResetIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>{SAME_DAY_RESET_LABEL}</span>
+        </li>
+        <li className="flex items-center gap-1.5">
+          <NoteIcon className="h-3.5 w-3.5 shrink-0 text-forest" />
+          Note on that booking or clean
+        </li>
       </ul>
 
       <DayDetail day={selectedDay} today={today} viewer={viewer} viewerIsCleaner={viewerIsCleaner} />
@@ -118,10 +127,18 @@ function DayCell({
 }) {
   const mine = viewerIsCleaner && day.cleans.some((clean) => clean.cleaner === viewer);
   const dayNumber = Number(day.date.slice(8));
+  const hasNote = day.bookings.some((booking) => booking.note) || day.cleans.some((clean) => clean.note);
   const label = [
     formatWeekdayDate(day.date),
-    ...day.bookings.map((booking) => `${booking.cabin} booked`),
-    ...day.cleans.map((clean) => `${clean.cleaner} cleans ${clean.cabin}`),
+    ...day.bookings.map((booking) =>
+      booking.note ? `${booking.cabin} booked, note: ${booking.note}` : `${booking.cabin} booked`,
+    ),
+    ...day.cleans.map((clean) => {
+      const parts = [`${clean.cleaner} cleans ${clean.cabin}`];
+      if (clean.sameDayReset) parts.push(SAME_DAY_RESET_LABEL);
+      if (clean.note) parts.push(`note: ${clean.note}`);
+      return parts.join(", ");
+    }),
     ...day.aways.map((person) => awayLabel(person)),
   ].join(", ");
 
@@ -134,12 +151,15 @@ function DayCell({
         mine ? "bg-moss" : ""
       } ${selected ? "ring-2 ring-inset ring-forest" : ""}`}
     >
-      <span
-        className={`ml-0.5 inline-grid h-5 w-5 place-items-center rounded-full text-[11px] font-semibold ${
-          day.date === today ? "bg-forest text-[#f6f3ea]" : "text-ink"
-        }`}
-      >
-        {dayNumber}
+      <span className="flex items-center justify-between pr-0.5">
+        <span
+          className={`ml-0.5 inline-grid h-5 w-5 place-items-center rounded-full text-[11px] font-semibold ${
+            day.date === today ? "bg-forest text-[#f6f3ea]" : "text-ink"
+          }`}
+        >
+          {dayNumber}
+        </span>
+        {hasNote ? <NoteIcon className="h-3 w-3 shrink-0 text-forest" /> : null}
       </span>
       <span className="mt-1 flex flex-col gap-0.5">
         {lanes.map((cabin) => {
@@ -160,11 +180,16 @@ function DayCell({
         {day.cleans.slice(0, 2).map((clean) => (
           <span
             key={`${clean.cabin}-${clean.cleaner}`}
-            className={`block truncate text-center text-[10px] leading-tight font-semibold ${
-              viewerIsCleaner && clean.cleaner === viewer ? "text-forest" : "text-ink"
+            className={`flex items-center justify-center gap-0.5 text-center text-[10px] leading-tight font-semibold ${
+              clean.sameDayReset
+                ? "text-reset"
+                : viewerIsCleaner && clean.cleaner === viewer
+                  ? "text-forest"
+                  : "text-ink"
             }`}
           >
-            {clean.cleaner}
+            {clean.sameDayReset ? <ResetIcon className="h-2.5 w-2.5 shrink-0" /> : null}
+            <span className="truncate">{clean.cleaner}</span>
           </span>
         ))}
         {day.aways.map((person) => (
@@ -206,6 +231,7 @@ function DayDetail({
               {booking.starts ? " · check-in" : ""}
               {booking.ends ? " · checkout" : ""}
             </p>
+            {booking.note ? <NoteBlock note={booking.note} /> : null}
           </li>
         ))}
         {day.cleans.map((clean) => {
@@ -216,6 +242,8 @@ function DayDetail({
                 {clean.cleaner} cleans {clean.cabin}
                 {mine ? " · yours" : ""}
               </p>
+              {clean.sameDayReset ? <SameDayResetLabel /> : null}
+              {clean.note ? <NoteBlock note={clean.note} /> : null}
             </li>
           );
         })}

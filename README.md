@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. If `CLEANING_CAL_ICS_URL` is unset and `NODE_ENV` is not `production`, the app reads `fixtures/sample-calendar.ics`. That file is a sanitized snapshot (UID, DTSTART, DTEND, SUMMARY, RRULE only).
+Open http://localhost:3000. If `CLEANING_CAL_ICS_URL` is unset and `NODE_ENV` is not `production`, the app reads `fixtures/sample-calendar.ics`. That file is a sanitized snapshot. It includes a `Note:` line and a same-day reset so those states can be tested without the live feed.
 
 ```bash
 npm test
@@ -57,5 +57,7 @@ When `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are both set, the s
 - The calendar is a month view in `America/New_York`. Booking bars are colored per cabin, the cleaner’s name sits on the checkout day, and away days are labeled. Previous and next step by month. Tapping a day shows that day’s bookings, cleans, and away days. A cleaner’s own cleans are highlighted.
 
 All-day events use an exclusive `DTEND`, so a stay whose feed ends on the day after checkout still includes checkout day. Recurring events honor `RRULE`, `EXDATE`, and `RECURRENCE-ID` overrides. Titles that are not a booking (`Creekside Booked`), a clean (`Creekside — Lynn` or `Creekside Cleaning — Lynn`), or an away day (`Lynn Away`) are ignored. Dashes can be an em dash, en dash, hyphen, or minus.
+
+Description lines that start with `Note:` are shown with that booking or clean, with a note icon, in the upcoming list and on the calendar. Other description lines, including the iCal UID, stay hidden. A clean is a same-day reset when that cabin has a booking that checks in on the clean date. Those cleans use a violet marker and the label “Same-day reset: next guests arrive today”.
 
 Nothing on the home or calendar screens is rendered without a valid signed session cookie.

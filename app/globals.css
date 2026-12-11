@@ -13,6 +13,8 @@
   --color-line: #e2dacb;
   --color-alert: #8d2f2a;
   --color-alert-soft: #f8e8e2;
+  --color-reset: #5b21b6;
+  --color-reset-soft: #f3e8ff;
 }
 
 html {
