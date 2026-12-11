@@ -1,4 +1,4 @@
-export const SAME_DAY_RESET_LABEL = "Same-day reset: next guests arrive today";
+import { sameDayResetLabel } from "@/lib/format";
 
 export function ResetIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
@@ -38,7 +38,13 @@ export function NoteIcon({ className = "h-4 w-4" }: { className?: string }) {
   );
 }
 
-export function SameDayResetLabel({ tone = "default" }: { tone?: "default" | "on-dark" }) {
+export function SameDayResetLabel({
+  cabin,
+  tone = "default",
+}: {
+  cabin: string;
+  tone?: "default" | "on-dark";
+}) {
   const className =
     tone === "on-dark"
       ? "mt-3 flex items-start gap-1.5 rounded-2xl bg-reset-soft px-3 py-2 text-sm font-semibold leading-snug text-reset"
@@ -46,7 +52,7 @@ export function SameDayResetLabel({ tone = "default" }: { tone?: "default" | "on
   return (
     <p className={className}>
       <ResetIcon className="mt-0.5 h-4 w-4 shrink-0" />
-      <span>{SAME_DAY_RESET_LABEL}</span>
+      <span>{sameDayResetLabel(cabin)}</span>
     </p>
   );
 }
@@ -66,10 +72,12 @@ export function NoteBlock({ note, tone = "default" }: { note: string; tone?: "de
 }
 
 export function CleanFlags({
+  cabin,
   sameDayReset,
   notes,
   tone = "default",
 }: {
+  cabin: string;
   sameDayReset: boolean;
   notes: string[];
   tone?: "default" | "on-dark";
@@ -77,7 +85,7 @@ export function CleanFlags({
   if (!sameDayReset && notes.length === 0) return null;
   return (
     <div>
-      {sameDayReset ? <SameDayResetLabel tone={tone} /> : null}
+      {sameDayReset ? <SameDayResetLabel cabin={cabin} tone={tone} /> : null}
       {notes.map((note) => (
         <NoteBlock key={note} note={note} tone={tone} />
       ))}

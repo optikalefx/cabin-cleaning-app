@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { diffDays, todayInNewYork, weekdayIndex } from "../lib/dates";
+import { SAME_DAY_RESET_LEGEND, sameDayResetLabel } from "../lib/format";
 import { buildMonth } from "../lib/month";
 import { buildSchedule, classifySummary, noteFromDescription, notesForClean, unassignedCheckouts } from "../lib/schedule";
 import { occurrencesInRange, parseIcs } from "../lib/ics";
@@ -332,6 +333,16 @@ describe("dates", () => {
   it("uses America/New_York for today around midnight", () => {
     expect(todayInNewYork(new Date("2026-12-01T04:30:00Z"))).toBe("2026-11-30");
     expect(todayInNewYork(new Date("2026-12-01T05:00:00Z"))).toBe("2026-12-01");
+  });
+});
+
+describe("same-day reset label", () => {
+  it("names the cabin and never says today", () => {
+    expect(sameDayResetLabel("Creekside")).toBe("Creekside same-day reset");
+    expect(sameDayResetLabel("Trout Run")).toBe("Trout Run same-day reset");
+    expect(sameDayResetLabel("Log Cabin")).toBe("Log Cabin same-day reset");
+    expect(SAME_DAY_RESET_LEGEND).toBe("Same-day reset");
+    expect(`${sameDayResetLabel("Creekside")} ${SAME_DAY_RESET_LEGEND}`.toLowerCase()).not.toContain("today");
   });
 });
 
